@@ -59,9 +59,10 @@ class DashboardWindow(QMainWindow):
         # 8. Ajouter la page Utilisateurs au QStackedWidget
         self._setup_utilisateurs_page()
 
-        # 8.5. Configurer les pages Clients et Contacts
+        # 8.5. Configurer les pages Clients, Contacts et Produits
         self._setup_clients_page()
         self._setup_contacts_page()
+        self._setup_produits_page()
 
         # 9. Contrôle d'accès basé sur le rôle
         self._setup_role_access()
@@ -155,6 +156,10 @@ class DashboardWindow(QMainWindow):
         # Rafraîchir la table clients quand on y navigue
         if page_index == 2 and hasattr(self, '_clients_page'):
             self._clients_page.refresh_table(force_reload=True)
+
+        # Rafraîchir la table produits quand on y navigue
+        if page_index == 3 and hasattr(self, '_produits_page'):
+            self._produits_page.refresh_table(force_reload=True)
 
     def _on_logout(self):
         """Gère la déconnexion."""
@@ -351,6 +356,19 @@ class DashboardWindow(QMainWindow):
                 if child.widget():
                     child.widget().deleteLater()
             self.contactsLayout.addWidget(self._contacts_page)
+
+    def _setup_produits_page(self):
+        """Crée et injecte la page de gestion des produits dans son conteneur layout."""
+        from app.ui.produits_page import ProduitsPage
+
+        self._produits_page = ProduitsPage(dashboard=self)
+        if hasattr(self, 'produitsLayout'):
+            # Vider le layout du placeholder
+            while self.produitsLayout.count():
+                child = self.produitsLayout.takeAt(0)
+                if child.widget():
+                    child.widget().deleteLater()
+            self.produitsLayout.addWidget(self._produits_page)
 
     def navigate_to_contacts(self, client_id, client_nom_complet):
         """Navigue vers la page des contacts pour un client spécifique."""

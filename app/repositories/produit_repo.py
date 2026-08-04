@@ -54,13 +54,49 @@ class ProduitRepository:
             conn.close()
 
     def delete(self, produit_id):
-        """Supprime un produit de la base de données."""
+        """Supprime un produit en conservant la trace dans les commandes historiques.
+
+        Avant la suppression, le libellé du produit est archivé dans
+        commande_produits.libelle_archive pour chaque ligne qui le référence.
+        La FK ON DELETE SET NULL neutralise ensuite produit_id, ce qui permet
+        de garder la commande intacte avec le nom du produit.
+        """
         conn = get_connection()
         try:
             cursor = conn.cursor()
+            # 1. Archiver le libellé pour ne pas perdre la trace dans les commandes passées
+            cursor.execute("""
+                UPDATE commande_produits
+                SET libelle_archive = COALESCE(
+                    libelle_archive,
+                    (SELECT libelle FROM produits WHERE id = ?)
+                )
+                WHERE produit_id = ?;
+            """, (produit_id, produit_id))
+            # 2. Supprimer le produit (ON DELETE SET NULL neutralise produit_id)
             cursor.execute("DELETE FROM produits WHERE id = ?;", (produit_id,))
             conn.commit()
             return cursor.rowcount > 0
+        finally:
+            conn.close()
+
+    def is_referenced_by_active_commande(self, produit_id):
+        """Indique si le produit est utilisé par une commande en cours.
+
+        Une commande est considérée "en cours" si son statut n'est ni 'Livrée'
+        ni 'Annulée'.
+        """
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM commande_produits cp
+                JOIN commandes c ON cp.commande_id = c.id
+                WHERE cp.produit_id = ?
+                  AND c.statut NOT IN ('Livrée', 'Annulée');
+            """, (produit_id,))
+            return cursor.fetchone()[0] > 0
         finally:
             conn.close()
 
@@ -97,14 +133,20 @@ class ProduitRepository:
             conn.close()
 
     def get_by_commande_id(self, commande_id):
-        """Récupère tous les produits associés à une commande donnée."""
+        """Récupère tous les produits associés à une commande donnée.
+
+        Pour les lignes dont le produit a été supprimé, le libellé archivé
+        (libelle_archive) est renvoyé afin de conserver la trace.
+        """
         conn = get_connection()
         try:
             cursor = conn.cursor()
             cursor.execute("""
-                SELECT cp.produit_id, p.libelle, cp.quantite, cp.prix_unitaire, cp.notes_personnalisation, p.description
+                SELECT cp.produit_id,
+                       COALESCE(p.libelle, cp.libelle_archive) AS libelle,
+                       cp.quantite, cp.prix_unitaire, cp.notes_personnalisation, p.description
                 FROM commande_produits cp
-                JOIN produits p ON cp.produit_id = p.id
+                LEFT JOIN produits p ON cp.produit_id = p.id
                 WHERE cp.commande_id = ?;
             """, (commande_id,))
             return [dict(row) for row in cursor.fetchall()]

@@ -7,6 +7,58 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 from app.db.connection import get_connection, get_db_path
 from app.utils.security import hash_password
 
+
+def _migrate_commande_produits(conn):
+    """Fait évoluer la table commande_produits vers le nouveau schéma.
+
+    L'ancien schéma utilisait une clé primaire composite (commande_id, produit_id),
+    un produit_id NOT NULL et une FK ON DELETE RESTRICT. Le nouveau schéma ajoute :
+      - un identifiant autonome (id),
+      - produit_id nullable (relation neutralisée à la suppression du produit),
+      - une colonne libelle_archive pour conserver la trace du nom du produit,
+      - une FK ON DELETE SET NULL vers produits.
+    Les données existantes sont préservées.
+    """
+    cursor = conn.cursor()
+
+    # Si la table n'existe pas encore, rien à migrer (CREATE TABLE la créera)
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='commande_produits';")
+    if not cursor.fetchone():
+        return
+
+    # Si la colonne libelle_archive existe déjà, la migration est déjà faite
+    cols = [row[1] for row in cursor.execute("PRAGMA table_info(commande_produits)").fetchall()]
+    if 'libelle_archive' in cols:
+        return
+
+    print("Migration de la table commande_produits vers le nouveau schéma...")
+
+    # Reconstruire la table avec le nouveau schéma en préservant les données
+    cursor.execute("""
+    CREATE TABLE commande_produits_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        commande_id INTEGER NOT NULL,
+        produit_id INTEGER,
+        quantite INTEGER NOT NULL DEFAULT 1,
+        prix_unitaire REAL NOT NULL,
+        notes_personnalisation TEXT,
+        libelle_archive TEXT,
+        UNIQUE (commande_id, produit_id),
+        FOREIGN KEY (commande_id) REFERENCES commandes (id) ON DELETE CASCADE,
+        FOREIGN KEY (produit_id) REFERENCES produits (id) ON DELETE SET NULL
+    );
+    """)
+    cursor.execute("""
+    INSERT INTO commande_produits_new (commande_id, produit_id, quantite, prix_unitaire, notes_personnalisation)
+    SELECT commande_id, produit_id, quantite, prix_unitaire, notes_personnalisation
+    FROM commande_produits;
+    """)
+    cursor.execute("DROP TABLE commande_produits;")
+    cursor.execute("ALTER TABLE commande_produits_new RENAME TO commande_produits;")
+
+    print("Migration de la table commande_produits effectuée.")
+
+
 def initialize_database():
     db_path = get_db_path()
     print(f"Initialisation de la base de données : {db_path}")
@@ -109,18 +161,25 @@ def initialize_database():
     """)
 
     # 8. Table commande_produits (Relation Commande <- Many to Many -> Produit)
+    # produit_id est nullable : si un produit est supprimé hors commande en cours,
+    # la FK ON DELETE SET NULL neutralise la référence et libelle_archive conserve le nom.
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS commande_produits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
         commande_id INTEGER NOT NULL,
-        produit_id INTEGER NOT NULL,
+        produit_id INTEGER,
         quantite INTEGER NOT NULL DEFAULT 1,
         prix_unitaire REAL NOT NULL,
         notes_personnalisation TEXT,
-        PRIMARY KEY (commande_id, produit_id),
+        libelle_archive TEXT,
+        UNIQUE (commande_id, produit_id),
         FOREIGN KEY (commande_id) REFERENCES commandes (id) ON DELETE CASCADE,
-        FOREIGN KEY (produit_id) REFERENCES produits (id) ON DELETE RESTRICT
+        FOREIGN KEY (produit_id) REFERENCES produits (id) ON DELETE SET NULL
     );
     """)
+
+    # Migration des bases existantes vers le nouveau schéma de commande_produits
+    _migrate_commande_produits(conn)
     
     # Insérer l'utilisateur SuperAdmin par défaut s'il n'existe pas encore
     cursor.execute("SELECT COUNT(*) FROM users WHERE username = ?;", ("SuperAdmin",))
