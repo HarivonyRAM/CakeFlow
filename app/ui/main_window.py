@@ -322,9 +322,7 @@ class DashboardWindow(QMainWindow):
     def _setup_quick_actions(self):
         """Connecte les boutons d'actions rapides."""
         if hasattr(self, 'btnNouvelleCommande'):
-            self.btnNouvelleCommande.clicked.connect(
-                lambda: self._navigate_to(1, 'Commandes')
-            )
+            self.btnNouvelleCommande.clicked.connect(self._on_dashboard_add_commande)
 
         if hasattr(self, 'btnAjouterClient'):
             self.btnAjouterClient.clicked.connect(self._on_dashboard_add_client)
@@ -416,6 +414,11 @@ class DashboardWindow(QMainWindow):
         """Ouvre directement le modal d'ajout d'un client depuis le tableau de bord."""
         if hasattr(self, '_clients_page'):
             self._clients_page._on_add_client()
+
+    def _on_dashboard_add_commande(self):
+        """Ouvre directement le modal de création d'une commande depuis le tableau de bord."""
+        if hasattr(self, '_commandes_page'):
+            self._commandes_page._on_add_commande()
 
     # ==================================================================
     # Contrôle d'accès par rôle
