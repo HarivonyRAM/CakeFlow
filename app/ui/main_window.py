@@ -63,6 +63,8 @@ class DashboardWindow(QMainWindow):
         self._setup_clients_page()
         self._setup_contacts_page()
         self._setup_produits_page()
+        self._setup_commandes_page()
+        self._setup_paiements_page()
 
         # 9. Contrôle d'accès basé sur le rôle
         self._setup_role_access()
@@ -160,6 +162,14 @@ class DashboardWindow(QMainWindow):
         # Rafraîchir la table produits quand on y navigue
         if page_index == 3 and hasattr(self, '_produits_page'):
             self._produits_page.refresh_table(force_reload=True)
+
+        # Rafraîchir la table commandes quand on y navigue
+        if page_index == 1 and hasattr(self, '_commandes_page'):
+            self._commandes_page.refresh_table(force_reload=True)
+
+        # Rafraîchir la table paiements quand on y navigue
+        if page_index == 4 and hasattr(self, '_paiements_page'):
+            self._paiements_page.refresh_table(force_reload=True)
 
     def _on_logout(self):
         """Gère la déconnexion."""
@@ -369,6 +379,32 @@ class DashboardWindow(QMainWindow):
                 if child.widget():
                     child.widget().deleteLater()
             self.produitsLayout.addWidget(self._produits_page)
+
+    def _setup_commandes_page(self):
+        """Crée et injecte la page de gestion des commandes dans son conteneur layout."""
+        from app.ui.commandes_page import CommandesPage
+
+        self._commandes_page = CommandesPage(dashboard=self)
+        if hasattr(self, 'commandesLayout'):
+            # Vider le layout du placeholder
+            while self.commandesLayout.count():
+                child = self.commandesLayout.takeAt(0)
+                if child.widget():
+                    child.widget().deleteLater()
+            self.commandesLayout.addWidget(self._commandes_page)
+
+    def _setup_paiements_page(self):
+        """Crée et injecte la page de l'historique des paiements dans son conteneur layout."""
+        from app.ui.paiements_page import PaiementsPage
+
+        self._paiements_page = PaiementsPage(dashboard=self)
+        if hasattr(self, 'paiementsLayout'):
+            # Vider le layout du placeholder
+            while self.paiementsLayout.count():
+                child = self.paiementsLayout.takeAt(0)
+                if child.widget():
+                    child.widget().deleteLater()
+            self.paiementsLayout.addWidget(self._paiements_page)
 
     def navigate_to_contacts(self, client_id, client_nom_complet):
         """Navigue vers la page des contacts pour un client spécifique."""

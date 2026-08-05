@@ -3,15 +3,19 @@ from app.db.connection import get_connection
 class CommandeRepository:
     """Gère la persistance des données commandes dans la base de données SQLite."""
 
-    def create(self, client_id, lieu_type, lieu_adresse=None, prix_total=0.0, accompte=0.0, rap=0.0, date_livraison=None, statut='En attente', details=None):
+    def create(self, client_id, lieu_type, lieu_adresse=None, telephone_livraison=None,
+               prix_total=0.0, accompte=0.0, rap=0.0, date_livraison=None,
+               statut='En attente', details=None):
         """Crée une nouvelle commande."""
         conn = get_connection()
         try:
             cursor = conn.cursor()
             cursor.execute("""
-                INSERT INTO commandes (client_id, lieu_type, lieu_adresse, prix_total, accompte, rap, date_livraison, statut, details)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """, (client_id, lieu_type, lieu_adresse, prix_total, accompte, rap, date_livraison, statut, details))
+                INSERT INTO commandes (client_id, lieu_type, lieu_adresse, telephone_livraison,
+                                       prix_total, accompte, rap, date_livraison, statut, details)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """, (client_id, lieu_type, lieu_adresse, telephone_livraison,
+                  prix_total, accompte, rap, date_livraison, statut, details))
             conn.commit()
             return cursor.lastrowid
         finally:
@@ -79,7 +83,9 @@ class CommandeRepository:
         finally:
             conn.close()
 
-    def update(self, commande_id, lieu_type=None, lieu_adresse=None, prix_total=None, accompte=None, rap=None, date_livraison=None, statut=None, details=None):
+    def update(self, commande_id, lieu_type=None, lieu_adresse=None, telephone_livraison=None,
+               prix_total=None, accompte=None, rap=None, date_livraison=None,
+               statut=None, details=None):
         """Met à jour les informations d'une commande."""
         conn = get_connection()
         try:
@@ -93,6 +99,9 @@ class CommandeRepository:
             if lieu_adresse is not None:
                 fields.append("lieu_adresse = ?")
                 params.append(lieu_adresse)
+            if telephone_livraison is not None:
+                fields.append("telephone_livraison = ?")
+                params.append(telephone_livraison)
             if prix_total is not None:
                 fields.append("prix_total = ?")
                 params.append(prix_total)

@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt
 
 from app.repositories.user_repo import UserRepository
+from app.utils.helpers import setup_combo_popup
 
 
 # ──────────────────────────────────────────────────────────────
@@ -94,6 +95,7 @@ class UserDialog(QDialog):
 
         self.role_combo = QComboBox()
         self.role_combo.addItems(self.ROLES)
+        setup_combo_popup(self.role_combo)
         form.addRow("Rôle :", self.role_combo)
 
         layout.addLayout(form)

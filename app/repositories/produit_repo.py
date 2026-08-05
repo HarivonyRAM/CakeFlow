@@ -163,3 +163,33 @@ class ProduitRepository:
             return True
         finally:
             conn.close()
+
+    def replace_products(self, commande_id, product_lines):
+        """Remplace l'ensemble des lignes produits d'une commande.
+
+        Supprime d'abord toutes les lignes existantes puis réinsère celles
+        fournies. Chaque ligne est un dict pouvant contenir :
+          - produit_id (None si le produit a été supprimé, on archive le nom),
+          - quantite, prix_unitaire, notes, libelle_archive.
+        """
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM commande_produits WHERE commande_id = ?;", (commande_id,))
+            for line in product_lines:
+                cursor.execute("""
+                    INSERT INTO commande_produits
+                        (commande_id, produit_id, quantite, prix_unitaire, notes_personnalisation, libelle_archive)
+                    VALUES (?, ?, ?, ?, ?, ?);
+                """, (
+                    commande_id,
+                    line.get('produit_id'),
+                    line.get('quantite', 1),
+                    line.get('prix_unitaire', 0.0),
+                    line.get('notes'),
+                    line.get('libelle_archive'),
+                ))
+            conn.commit()
+            return True
+        finally:
+            conn.close()

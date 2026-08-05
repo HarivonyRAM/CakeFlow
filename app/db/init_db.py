@@ -59,6 +59,20 @@ def _migrate_commande_produits(conn):
     print("Migration de la table commande_produits effectuée.")
 
 
+def _migrate_commande_telephone(conn):
+    """Ajoute la colonne telephone_livraison à la table commandes si elle n'existe pas.
+
+    Cette colonne stocke le numéro de téléphone à appeler sur le lieu de livraison
+    (utilisé par le livreur pour contacter le client à l'arrivée).
+    """
+    cursor = conn.cursor()
+    cols = [row[1] for row in cursor.execute("PRAGMA table_info(commandes)").fetchall()]
+    if 'telephone_livraison' in cols:
+        return
+    print("Migration : ajout de telephone_livraison à la table commandes...")
+    cursor.execute("ALTER TABLE commandes ADD COLUMN telephone_livraison TEXT;")
+
+
 def initialize_database():
     db_path = get_db_path()
     print(f"Initialisation de la base de données : {db_path}")
@@ -113,6 +127,7 @@ def initialize_database():
         client_id INTEGER NOT NULL,
         lieu_type TEXT NOT NULL CHECK(lieu_type IN ('livraison', 'recuperation')),
         lieu_adresse TEXT,
+        telephone_livraison TEXT,
         prix_total REAL NOT NULL DEFAULT 0.0,
         accompte REAL NOT NULL DEFAULT 0.0,
         rap REAL NOT NULL DEFAULT 0.0,
@@ -180,6 +195,8 @@ def initialize_database():
 
     # Migration des bases existantes vers le nouveau schéma de commande_produits
     _migrate_commande_produits(conn)
+    # Migration : ajout du téléphone de livraison sur les bases existantes
+    _migrate_commande_telephone(conn)
     
     # Insérer l'utilisateur SuperAdmin par défaut s'il n'existe pas encore
     cursor.execute("SELECT COUNT(*) FROM users WHERE username = ?;", ("SuperAdmin",))

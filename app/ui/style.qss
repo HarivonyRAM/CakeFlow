@@ -71,7 +71,7 @@ QLineEdit {
     background-color: #ffffff;
     border: 2px solid #f0c0d0;
     border-radius: 10px;
-    padding: 8px 14px;
+    padding: 10px 16px;
     font-size: 13px;
     color: #333333;
     selection-background-color: #e91e90;
@@ -86,13 +86,33 @@ QLineEdit:hover {
     border-color: #e91e90;
 }
 
+/* === TEXTEDIT === */
+QTextEdit {
+    background-color: #ffffff;
+    border: 2px solid #f0c0d0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #333333;
+    selection-background-color: #e91e90;
+    selection-color: #ffffff;
+}
+
+QTextEdit:focus {
+    border-color: #e91e90;
+}
+
+QTextEdit:hover {
+    border-color: #e91e90;
+}
+
 /* === BOUTONS === */
 QPushButton {
     background-color: #e91e90;
     color: #ffffff;
     border: none;
     border-radius: 10px;
-    padding: 10px 20px;
+    padding: 12px 24px;
     font-size: 13px;
     font-weight: bold;
 }
@@ -146,12 +166,37 @@ QCheckBox::indicator:hover {
     border-color: #e91e90;
 }
 
+/* === RADIOBUTTON === */
+QRadioButton {
+    font-size: 13px;
+    color: #333333;
+    spacing: 8px;
+    padding: 4px 0;
+}
+
+QRadioButton::indicator {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #e0c0d0;
+    border-radius: 9px;
+    background-color: #ffffff;
+}
+
+QRadioButton::indicator:checked {
+    background-color: #ffffff;
+    border: 6px solid #e91e90;
+}
+
+QRadioButton::indicator:hover {
+    border-color: #e91e90;
+}
+
 /* === COMBOBOX === */
 QComboBox {
     background-color: #ffffff;
     border: 2px solid #f0c0d0;
     border-radius: 10px;
-    padding: 8px 14px;
+    padding: 10px 16px;
     font-size: 13px;
     color: #333333;
 }
@@ -167,11 +212,24 @@ QComboBox::drop-down {
 
 QComboBox QAbstractItemView {
     background-color: #ffffff;
+    color: #333333;
     border: 1px solid #f0c0d0;
     border-radius: 8px;
-    selection-background-color: #fce4ec;
-    selection-color: #c2185b;
     padding: 4px;
+    outline: none;
+}
+
+QComboBox QAbstractItemView::item {
+    min-height: 26px;
+    padding: 4px 8px;
+    background-color: #ffffff;
+    color: #333333;
+}
+
+QComboBox QAbstractItemView::item:hover,
+QComboBox QAbstractItemView::item:selected {
+    background-color: #ffffff;
+    color: #000000;
 }
 
 /* === TABLEAU === */
@@ -296,7 +354,7 @@ QSpinBox, QDoubleSpinBox {
     background-color: #ffffff;
     border: 2px solid #f0c0d0;
     border-radius: 10px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     font-size: 13px;
     color: #333333;
 }
@@ -310,7 +368,7 @@ QDateEdit {
     background-color: #ffffff;
     border: 2px solid #f0c0d0;
     border-radius: 10px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     font-size: 13px;
     color: #333333;
 }
@@ -322,4 +380,33 @@ QDateEdit:focus {
 QDateEdit::drop-down {
     border: none;
     width: 30px;
+}
+
+/* === CALENDAR (date picker) === */
+QCalendarWidget QWidget {
+    background-color: #ffffff;
+    color: #333333;
+}
+
+QCalendarWidget QToolButton {
+    background-color: #fce4ec;
+    color: #c2185b;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+QCalendarWidget QToolButton:hover {
+    background-color: #e91e90;
+    color: #ffffff;
+}
+
+QCalendarWidget QAbstractItemView {
+    background-color: #ffffff;
+    selection-background-color: #e91e90;
+    selection-color: #ffffff;
+    color: #333333;
+    outline: none;
 }
