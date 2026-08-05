@@ -94,6 +94,8 @@ class CommandeDialog(QDialog):
         if self.is_edit:
             self._populate_fields(existing_products or [])
         else:
+            # Nouvelle commande : date de livraison par défaut à J+2
+            self.date_edit.setDate(QDate.currentDate().addDays(2))
             self._populate_products_combo()
             self._update_totals()
 
