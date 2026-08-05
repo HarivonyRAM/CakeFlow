@@ -195,6 +195,7 @@ class UtilisateursPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._repo = UserRepository()
+        self.search_query = ''  # Recherche globale du header
         self._build_ui()
         self.refresh_table()
 
@@ -317,6 +318,12 @@ class UtilisateursPage(QWidget):
     def refresh_table(self):
         """Recharge tous les utilisateurs depuis la base de données."""
         users = self._repo.get_all()
+
+        # Filtre par recherche (barre de recherche du header)
+        if self.search_query:
+            q = self.search_query
+            users = [u for u in users if self._matches_search(u, q)]
+
         self._table.setRowCount(len(users))
 
         for row_idx, user in enumerate(users):
@@ -405,6 +412,24 @@ class UtilisateursPage(QWidget):
 
         # Ajuster la hauteur des lignes
         self._table.resizeRowsToContents()
+
+    # ── Recherche globale (barre du header) ──────────────────
+
+    def set_search_query(self, query):
+        """Filtre les utilisateurs selon la recherche globale du header."""
+        self.search_query = (query or '').strip().lower()
+        self.refresh_table()
+
+    def _matches_search(self, user, q):
+        """Vérifie si l'utilisateur correspond à la recherche (username, nom, prénom, rôle, id)."""
+        haystack = ' '.join([
+            str(user.get('id') or ''),
+            user.get('username') or '',
+            user.get('nom') or '',
+            user.get('prenom') or '',
+            user.get('role') or '',
+        ]).lower()
+        return q in haystack
 
     # ── Actions CRUD ─────────────────────────────────────────
 

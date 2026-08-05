@@ -169,6 +169,7 @@ class ClientsPage(QWidget):
         self.sort_order = Qt.AscendingOrder
         self.all_clients = []
         self.should_reload = True
+        self.search_query = ''  # Recherche globale du header
 
         self._build_ui()
         self.refresh_table(force_reload=True)
@@ -326,8 +327,14 @@ class ClientsPage(QWidget):
         else:
             self._table.horizontalHeader().setSortIndicatorShown(False)
 
+        # Filtre par recherche (barre de recherche du header)
+        filtered = self.all_clients
+        if self.search_query:
+            q = self.search_query
+            filtered = [c for c in filtered if self._matches_search(c, q)]
+
         # Calculer le découpage de la pagination
-        total_items = len(self.all_clients)
+        total_items = len(filtered)
         total_pages = max(1, (total_items + self.items_per_page - 1) // self.items_per_page)
 
         if self.current_page > total_pages:
@@ -335,7 +342,7 @@ class ClientsPage(QWidget):
 
         start_idx = (self.current_page - 1) * self.items_per_page
         end_idx = start_idx + self.items_per_page
-        page_clients = self.all_clients[start_idx:end_idx]
+        page_clients = filtered[start_idx:end_idx]
 
         self._table.setRowCount(len(page_clients))
 
@@ -447,6 +454,24 @@ class ClientsPage(QWidget):
             current_page=self.current_page,
             item_name_plural="clients"
         )
+
+    # ── Recherche globale (barre du header) ──────────────────
+
+    def set_search_query(self, query):
+        """Filtre les clients selon la recherche globale du header."""
+        self.search_query = (query or '').strip().lower()
+        self.current_page = 1
+        self.refresh_table(force_reload=False)
+
+    def _matches_search(self, client, q):
+        """Vérifie si le client correspond à la recherche (nom, prénom, adresse, id)."""
+        haystack = ' '.join([
+            str(client.get('id') or ''),
+            client.get('nom') or '',
+            client.get('prenom') or '',
+            client.get('adresse') or '',
+        ]).lower()
+        return q in haystack
 
     # ── Événements de Tri et de Pagination ───────────────────
 

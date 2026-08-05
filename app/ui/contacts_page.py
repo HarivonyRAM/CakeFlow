@@ -431,6 +431,7 @@ class ContactsPage(QWidget):
         self.client_id = None
         self.client_name = ""
         self.sort_asc = True  # Tri par défaut ascendant
+        self.search_query = ''  # Recherche globale du header
 
         self._service = ContactService()
         self._build_ui()
@@ -581,6 +582,11 @@ class ContactsPage(QWidget):
         # Récupérer les contacts
         contacts = self._service.get_contacts_by_client(self.client_id)
 
+        # Filtre par recherche (barre de recherche du header)
+        if self.search_query:
+            q = self.search_query
+            contacts = [c for c in contacts if self._matches_search(c, q)]
+
         # Appliquer le tri
         contacts.sort(
             key=lambda x: (x.get('objet') or '').lower(),
@@ -594,6 +600,21 @@ class ContactsPage(QWidget):
         for contact in contacts:
             card = ContactCard(contact, self)
             self.cards_layout.addWidget(card)
+
+    def set_search_query(self, query):
+        """Filtre les contacts selon la recherche globale du header."""
+        self.search_query = (query or '').strip().lower()
+        self.load_contacts()
+
+    def _matches_search(self, contact, q):
+        """Vérifie si le contact correspond à la recherche (objet, e-mail, téléphone, autres)."""
+        haystack = ' '.join([
+            contact.get('objet') or '',
+            contact.get('mail') or '',
+            contact.get('num') or '',
+            contact.get('autres') or '',
+        ]).lower()
+        return q in haystack
 
     def _on_back_clicked(self):
         """Retourne à la liste des clients."""

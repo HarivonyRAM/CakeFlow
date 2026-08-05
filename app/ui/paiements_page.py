@@ -56,6 +56,7 @@ class PaiementsPage(QWidget):
         self.filter_methode = 'Toutes'
         self.all_paiements = []
         self.should_reload = True
+        self.search_query = ''  # Recherche globale du header
 
         self._build_ui()
         self.refresh_table(force_reload=True)
@@ -167,6 +168,11 @@ class PaiementsPage(QWidget):
         filtered = self.all_paiements
         if self.filter_methode != 'Toutes':
             filtered = [p for p in filtered if p.get('methode') == self.filter_methode]
+
+        # Filtre par recherche (barre de recherche du header)
+        if self.search_query:
+            q = self.search_query
+            filtered = [p for p in filtered if self._matches_search(p, q)]
 
         # Tri local complet
         if self.sort_column is not None:
@@ -305,6 +311,27 @@ class PaiementsPage(QWidget):
         self.filter_methode = text
         self.current_page = 1
         self.refresh_table(force_reload=False)
+
+    # ── Recherche globale (barre du header) ──────────────────
+
+    def set_search_query(self, query):
+        """Filtre les paiements selon la recherche globale du header."""
+        self.search_query = (query or '').strip().lower()
+        self.current_page = 1
+        self.refresh_table(force_reload=False)
+
+    def _matches_search(self, p, q):
+        """Vérifie si le paiement correspond à la recherche (client, référence, lieu/adresse, méthode, date)."""
+        haystack = ' '.join([
+            str(p.get('id') or ''),
+            p.get('client_prenom') or '',
+            p.get('client_nom') or '',
+            p.get('reference') or '',
+            p.get('methode') or '',
+            p.get('lieu_adresse') or '',
+            p.get('date_paiement') or '',
+        ]).lower()
+        return q in haystack
 
     def _on_header_clicked(self, column_idx):
         if column_idx == 9:  # Actions non triable

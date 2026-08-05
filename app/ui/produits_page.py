@@ -180,6 +180,7 @@ class ProduitsPage(QWidget):
         self.sort_order = Qt.AscendingOrder
         self.all_produits = []
         self.should_reload = True
+        self.search_query = ''  # Recherche globale du header
 
         self._build_ui()
         self.refresh_table(force_reload=True)
@@ -337,8 +338,14 @@ class ProduitsPage(QWidget):
         else:
             self._table.horizontalHeader().setSortIndicatorShown(False)
 
+        # Filtre par recherche (barre de recherche du header)
+        filtered = self.all_produits
+        if self.search_query:
+            q = self.search_query
+            filtered = [p for p in filtered if self._matches_search(p, q)]
+
         # Calculer le découpage de la pagination
-        total_items = len(self.all_produits)
+        total_items = len(filtered)
         total_pages = max(1, (total_items + self.items_per_page - 1) // self.items_per_page)
 
         if self.current_page > total_pages:
@@ -346,7 +353,7 @@ class ProduitsPage(QWidget):
 
         start_idx = (self.current_page - 1) * self.items_per_page
         end_idx = start_idx + self.items_per_page
-        page_produits = self.all_produits[start_idx:end_idx]
+        page_produits = filtered[start_idx:end_idx]
 
         self._table.setRowCount(len(page_produits))
 
@@ -437,6 +444,24 @@ class ProduitsPage(QWidget):
             current_page=self.current_page,
             item_name_plural="produits"
         )
+
+    # ── Recherche globale (barre du header) ──────────────────
+
+    def set_search_query(self, query):
+        """Filtre les produits selon la recherche globale du header."""
+        self.search_query = (query or '').strip().lower()
+        self.current_page = 1
+        self.refresh_table(force_reload=False)
+
+    def _matches_search(self, produit, q):
+        """Vérifie si le produit correspond à la recherche (libellé, description, prix, id)."""
+        haystack = ' '.join([
+            str(produit.get('id') or ''),
+            produit.get('libelle') or '',
+            produit.get('description') or '',
+            str(produit.get('prix_min') or ''),
+        ]).lower()
+        return q in haystack
 
     # ── Événements de Tri et de Pagination ───────────────────
 

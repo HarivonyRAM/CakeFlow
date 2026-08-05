@@ -23,6 +23,17 @@ class DashboardWindow(QMainWindow):
         'btnUtilisateurs': (6, 'Utilisateurs'),
     }
 
+    # Placeholder de la barre de recherche selon la page active
+    SEARCH_PLACEHOLDERS = {
+        0: 'Rechercher...',
+        1: 'Rechercher une commande (client, lieu, statut…)',
+        2: 'Rechercher un client (nom, prénom, adresse)',
+        3: 'Rechercher un produit (libellé, description)',
+        4: 'Rechercher un paiement (client, référence, lieu)',
+        5: 'Rechercher un contact (objet, e-mail, téléphone)',
+        6: 'Rechercher un utilisateur (nom, rôle)',
+    }
+
     def __init__(self, user_data):
         super().__init__()
         self.user_data = user_data
@@ -115,6 +126,11 @@ class DashboardWindow(QMainWindow):
                 display_name = f"{prenom} {nom}".strip() or username
                 self._header.userName.setText(display_name)
 
+            # Barre de recherche globale : filtre la table de la page active
+            if hasattr(self._header, 'searchInput'):
+                self._header.searchInput.setClearButtonEnabled(True)
+                self._header.searchInput.textChanged.connect(self._on_global_search)
+
     # ==================================================================
     # Navigation Sidebar ↔ QStackedWidget
     # ==================================================================
@@ -146,6 +162,14 @@ class DashboardWindow(QMainWindow):
         if hasattr(self, '_header') and hasattr(self._header, 'pageTitle'):
             self._header.pageTitle.setText(page_title)
 
+        # Masquer la recherche sur le tableau de bord, l'adapter aux autres pages
+        if hasattr(self, '_header') and hasattr(self._header, 'searchInput'):
+            search_input = self._header.searchInput
+            search_input.setVisible(page_index != 0)
+            search_input.setPlaceholderText(self._search_placeholder(page_index))
+            if page_index == 0:
+                search_input.clear()
+
         # Rafraîchir les stats quand on revient au dashboard
         if page_index == 0:
             self._refresh_stats()
@@ -175,6 +199,28 @@ class DashboardWindow(QMainWindow):
         """Gère la déconnexion."""
         from app.services.navigation_service import NavigationService
         NavigationService.toLogin(self)
+
+    def _search_placeholder(self, page_index):
+        """Retourne le placeholder de la recherche pour la page donnée."""
+        return self.SEARCH_PLACEHOLDERS.get(page_index, 'Rechercher...')
+
+    def _on_global_search(self, text):
+        """Filtre la table de la page active via la barre de recherche du header."""
+        if not hasattr(self, 'pagesStack'):
+            return
+
+        page_index = self.pagesStack.currentIndex()
+        page = {
+            1: getattr(self, '_commandes_page', None),
+            2: getattr(self, '_clients_page', None),
+            3: getattr(self, '_produits_page', None),
+            4: getattr(self, '_paiements_page', None),
+            5: getattr(self, '_contacts_page', None),
+            6: getattr(self, '_utilisateurs_page', None),
+        }.get(page_index)
+
+        if page is not None and hasattr(page, 'set_search_query'):
+            page.set_search_query(text)
 
     # ==================================================================
     # Message de bienvenue

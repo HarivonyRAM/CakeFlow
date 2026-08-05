@@ -1116,6 +1116,7 @@ class CommandesPage(QWidget):
         self.filter_statut = 'Toutes'
         self.all_commandes = []
         self.should_reload = True
+        self.search_query = ''  # Recherche globale du header
 
         self._build_ui()
         self.refresh_table(force_reload=True)
@@ -1244,6 +1245,11 @@ class CommandesPage(QWidget):
         if self.filter_statut != 'Toutes':
             filtered = [c for c in filtered if c.get('statut') == self.filter_statut]
 
+        # Filtre par recherche (barre de recherche du header)
+        if self.search_query:
+            q = self.search_query
+            filtered = [c for c in filtered if self._matches_search(c, q)]
+
         # Tri local complet
         if self.sort_column is not None:
             col_keys = {0: 'id', 1: 'client', 2: 'date_commande', 3: 'prix_total',
@@ -1366,6 +1372,28 @@ class CommandesPage(QWidget):
         """)
         btn.clicked.connect(lambda checked: callback())
         return btn
+
+    # ── Recherche globale (barre du header) ──────────────────
+
+    def set_search_query(self, query):
+        """Filtre les commandes selon la recherche globale du header."""
+        self.search_query = (query or '').strip().lower()
+        self.current_page = 1
+        self.refresh_table(force_reload=False)
+
+    def _matches_search(self, cmd, q):
+        """Vérifie si la commande correspond à la recherche (client, id, lieu/adresse, statut, dates, téléphone)."""
+        haystack = ' '.join([
+            str(cmd.get('id') or ''),
+            cmd.get('client_prenom') or '',
+            cmd.get('client_nom') or '',
+            cmd.get('lieu_adresse') or '',
+            cmd.get('statut') or '',
+            cmd.get('date_commande') or '',
+            cmd.get('date_livraison') or '',
+            cmd.get('telephone_livraison') or '',
+        ]).lower()
+        return q in haystack
 
     # ── Événements : filtre, tri, pagination ─────────────────
 
