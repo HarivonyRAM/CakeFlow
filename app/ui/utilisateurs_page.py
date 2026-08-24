@@ -7,7 +7,7 @@ from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QTableWidget, QTableWidgetItem, QHeaderView, QDialog,
     QFormLayout, QLineEdit, QComboBox, QMessageBox, QFrame,
-    QSizePolicy
+    QSizePolicy, QFileDialog, QApplication
 )
 from PyQt5.QtCore import Qt
 
@@ -313,6 +313,81 @@ class UtilisateursPage(QWidget):
             parent=self
         )
 
+        # ─── Section Sauvegarde & Restauration ──────────────────
+        backup_frame = QFrame()
+        backup_frame.setStyleSheet("""
+            QFrame {
+                background-color: #ffffff;
+                border: 1px solid #f0e0e8;
+                border-radius: 16px;
+            }
+        """)
+        backup_layout = QHBoxLayout(backup_frame)
+        backup_layout.setContentsMargins(20, 16, 20, 16)
+        backup_layout.setSpacing(15)
+
+        backup_title_layout = QVBoxLayout()
+        backup_title = QLabel("Sauvegarde & Restauration")
+        backup_title.setStyleSheet("""
+            QLabel {
+                font-size: 16px;
+                font-weight: bold;
+                color: #c2185b;
+                border: none;
+                background: transparent;
+            }
+        """)
+        backup_desc = QLabel("Sauvegardez la base de données actuelle ou restaurez une ancienne sauvegarde.")
+        backup_desc.setStyleSheet("QLabel { color: #666666; font-size: 12px; border: none; background: transparent; }")
+        backup_title_layout.addWidget(backup_title)
+        backup_title_layout.addWidget(backup_desc)
+        backup_layout.addLayout(backup_title_layout)
+        backup_layout.addStretch()
+
+        self.btn_backup = QPushButton("Exporter une Sauvegarde")
+        self.btn_backup.setFixedHeight(38)
+        self.btn_backup.setMinimumWidth(180)
+        self.btn_backup.setCursor(Qt.PointingHandCursor)
+        self.btn_backup.setStyleSheet("""
+            QPushButton {
+                background-color: #fff0f3;
+                color: #c2185b;
+                border: 1px solid #f0c0d0;
+                border-radius: 10px;
+                font-size: 13px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #fce4ec;
+                border-color: #e91e90;
+            }
+        """)
+        self.btn_backup.clicked.connect(self._on_backup_db)
+        backup_layout.addWidget(self.btn_backup)
+
+        self.btn_restore = QPushButton("Importer une Sauvegarde")
+        self.btn_restore.setFixedHeight(38)
+        self.btn_restore.setMinimumWidth(180)
+        self.btn_restore.setCursor(Qt.PointingHandCursor)
+        self.btn_restore.setStyleSheet("""
+            QPushButton {
+                background-color: #fff5f7;
+                color: #e91e90;
+                border: 1px solid #fce4ec;
+                border-radius: 10px;
+                font-size: 13px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #fce4ec;
+                border-color: #e91e90;
+            }
+        """)
+        self.btn_restore.clicked.connect(self._on_restore_db)
+        backup_layout.addWidget(self.btn_restore)
+
+        main_layout.addWidget(backup_frame)
+
     # ── Rafraîchir le tableau ────────────────────────────────
 
     def refresh_table(self):
@@ -507,3 +582,102 @@ class UtilisateursPage(QWidget):
         """Supprime plusieurs utilisateurs."""
         for user_id in user_ids:
             self._repo.delete(user_id)
+
+    def _on_backup_db(self):
+        """Exporte une copie de sauvegarde de la base de données SQLite actuelle."""
+        from app.db.connection import get_db_path, get_connection
+        import sqlite3
+        import os
+
+        db_path = get_db_path()
+        if not os.path.exists(db_path):
+            QMessageBox.warning(self, "Erreur", "La base de données active est introuvable.")
+            return
+
+        # Ouvrir le dialogue de sauvegarde
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Exporter la base de données",
+            "CakeFlow_Sauvegarde.db",
+            "Fichiers Base de données (*.db);;Tous les fichiers (*)"
+        )
+
+        if not file_path:
+            return
+
+        try:
+            # Effectuer la copie sécurisée avec l'API backup de SQLite
+            src_conn = get_connection()
+            dst_conn = sqlite3.connect(file_path)
+            with dst_conn:
+                src_conn.backup(dst_conn)
+            dst_conn.close()
+            src_conn.close()
+
+            QMessageBox.information(
+                self,
+                "Sauvegarde réussie",
+                f"La base de données a été sauvegardée avec succès sous :\n{file_path}"
+            )
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "Erreur de sauvegarde",
+                f"Une erreur est survenue lors de la sauvegarde :\n{e}"
+            )
+
+    def _on_restore_db(self):
+        """Restaure une base de données SQLite à partir d'un fichier externe."""
+        from app.db.connection import get_db_path, get_connection
+        import sqlite3
+        import os
+
+        # Ouvrir le dialogue de chargement
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Importer une sauvegarde de la base de données",
+            "",
+            "Fichiers Base de données (*.db);;Tous les fichiers (*)"
+        )
+
+        if not file_path:
+            return
+
+        # Demander confirmation car cette action écrase tout
+        reply = QMessageBox.question(
+            self,
+            "Confirmer la restauration",
+            "ATTENTION : Cette action va remplacer l'intégralité des données actuelles "
+            "par celles du fichier sélectionné.\n\n"
+            "Voulez-vous continuer ?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+
+        if reply != QMessageBox.Yes:
+            return
+
+        try:
+            # Effectuer la restauration sécurisée en inversant l'API backup de SQLite
+            # Note : on écrit de la sauvegarde vers la BD active
+            src_conn = sqlite3.connect(file_path)
+            dst_conn = get_connection()
+            with dst_conn:
+                src_conn.backup(dst_conn)
+            dst_conn.close()
+            src_conn.close()
+
+            QMessageBox.information(
+                self,
+                "Restauration réussie",
+                "La base de données a été restaurée avec succès.\n\n"
+                "L'application va se fermer pour appliquer et recharger les données."
+            )
+            # Fermer l'application proprement
+            QApplication.quit()
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "Erreur de restauration",
+                f"Une erreur est survenue lors de la restauration :\n{e}"
+            )
