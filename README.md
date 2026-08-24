@@ -113,12 +113,10 @@ L'application a été configurée pour compiler en un unique fichier exécutable
 
 ---
 
-## Déploiement sur un autre PC (Sans Code Source)
-
-Pour installer et utiliser CakeFlow sur un autre ordinateur sans donner accès au code source, suivez cette procédure :
+## Déploiement sur un autre PC 
 
 ### 1. Fichiers à fournir
-Distribuez uniquement le fichier exécutable situé dans le dossier de build :
+Distribuez le fichier exécutable situé dans le dossier de build :
 * **`CakeFlow.exe`** (situé dans `dist/`)
 
 Vous pouvez le copier sur une clé USB, l'envoyer ou le placer dans un dossier d'installation sur le PC cible (par exemple dans `C:\Program Files\CakeFlow` ou directement sur le `Bureau`).
