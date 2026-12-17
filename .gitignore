@@ -1,31 +1,45 @@
-# Python cache
-__pycache__/*
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
 *.py[cod]
 *$py.class
-*.pyo
-*.pyc
 
-# Distribution / packaging
+# ─── Build / packaging (PyInstaller) ──────────────────────
+# Le .exe n'est jamais versionné : il est publié via les GitHub Releases.
+build/
+dist/
+*.exe
 *.egg-info/
 *.egg
-dist/
-build/
 
-# Virtual environments
+# ─── Environnements virtuels ──────────────────────────────
 venv/
 .venv/
 env/
 
-# Databases
+# ─── Bases de données & sauvegardes locales ───────────────
 *.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.bak
 
-# IDEs and editors
+# ─── Fichiers temporaires / brouillons ────────────────────
+scratch_*.py
+tmp/
+temp/
+*.tmp
+*.temp
+*.log
+
+# ─── IDE & éditeurs ───────────────────────────────────────
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
 *~
 
-# OS files
+# ─── Système ──────────────────────────────────────────────
 Thumbs.db
+Desktop.ini
 .DS_Store

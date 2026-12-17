@@ -1,0 +1,114 @@
+name: Release
+
+# Publie CakeFlow.exe dans une GitHub Release, toujours construite depuis la branche main.
+#
+# Deux façons de déclencher une release :
+#   1. Pousser un tag de version sur un commit de main :
+#        git tag v1.2.0 && git push origin v1.2.0
+#   2. Onglet "Actions" > "Release" > "Run workflow" en saisissant la version (ex: v1.2.0).
+#      Le tag est alors créé automatiquement sur le dernier commit de main.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à publier (ex: v1.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build Windows .exe & publier la release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout (main)
+        uses: actions/checkout@v4
+        with:
+          # Tag poussé -> on construit le tag ; lancement manuel -> on construit main.
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
+          fetch-depth: 0
+
+      - name: Déterminer la version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            VERSION="${{ inputs.version }}"
+          fi
+          if ! [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version invalide '$VERSION' (format attendu : vX.Y.Z)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier que le commit appartient à main
+        id: commit
+        shell: bash
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Le commit $(git rev-parse --short HEAD) n'est pas sur la branche main. Les releases ne sont publiées que depuis main."
+            exit 1
+          fi
+
+      - name: Vérifier que la version n'existe pas déjà (lancement manuel)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          if git rev-parse -q --verify "refs/tags/${{ steps.version.outputs.version }}" >/dev/null; then
+            echo "::error::Le tag ${{ steps.version.outputs.version }} existe déjà."
+            exit 1
+          fi
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Construire CakeFlow.exe
+        run: pyinstaller --clean --noconfirm CakeFlow.spec
+
+      - name: Vérifier l'exécutable
+        shell: bash
+        run: |
+          test -f dist/CakeFlow.exe || { echo "::error::dist/CakeFlow.exe introuvable"; exit 1; }
+          ls -lh dist/CakeFlow.exe
+          sha256sum dist/CakeFlow.exe | tee dist/CakeFlow.exe.sha256
+
+      - name: Publier la release GitHub
+        # CLI gh préinstallée sur le runner : aucune action tierce avec droits d'écriture.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          # Commit de main effectivement construit (utilisé pour créer le tag en lancement manuel)
+          TARGET_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          gh release create "$VERSION" \
+            dist/CakeFlow.exe \
+            dist/CakeFlow.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "CakeFlow $VERSION" \
+            --target "$TARGET_SHA" \
+            --generate-notes
