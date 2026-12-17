@@ -240,3 +240,8 @@ Le pipeline :
 ## Auteur
 
 Développé par **RAMINOMIANDRISOA Harivony**.
+
+
+## release 
+git tag v1.0.0
+git push origin v1.0.0
